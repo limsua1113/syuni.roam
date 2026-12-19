@@ -40,8 +40,6 @@ footer{text-align:center;color:var(--mut);font-size:12px;padding:24px}
 <main id="app">불러오는 중…</main><footer>© syuni.roam</footer>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script async src="https://www.instagram.com/embed.js"></script>
-<script>window.navermap_authFailure=function(){window.NAUTH=1}</script>
-<script src="https://oapi.map.naver.com/openapi/v3/maps.js?ncpKeyId=jcgcsgq32z&submodules=geocoder"></script>
 <script>
 const sb=supabase.createClient('https://vxfsacrslczdlkrvvdzn.supabase.co','sb_publishable_jmDsO4TNxsN1krjDgTvR0A__fG28K_7');
 const $=s=>document.querySelector(s),app=$('#app');
@@ -130,7 +128,7 @@ async function delReel(){if(!confirm('이 릴스와 코스를 삭제할까요?')
 let MAP,MK=[],IW,PS=[];
 const hasN=()=>window.naver&&naver.maps;
 const pin=(n,on)=>`<div style="width:30px;height:30px;border-radius:50%;border:2px solid #292929;font-weight:800;display:grid;place-items:center;${on?'background:#292929;color:#fff;transform:scale(1.25)':'background:#F4F5B5;color:#292929'}">${n}</div>`;
-function drawMap(ps){const el=$('#map');if(!el)return;const pts=ps.map((p,i)=>({p,i})).filter(x=>x.p.lat&&x.p.lng);
+function drawMap2(ps){const el=$('#map');if(!el)return;el.innerHTML='';const pts=ps.map((p,i)=>({p,i})).filter(x=>x.p.lat&&x.p.lng);
 if(!hasN()){el.innerHTML='<div class="notice" style="margin:0">지도를 불러오지 못했어요. '+(window.NAUTH?'네이버가 인증을 거절했어요.':'지도 스크립트가 로드되지 않았어요.')+'</div>';return}
 if(!pts.length){el.innerHTML='<div class="notice" style="margin:0">장소 좌표가 등록되면 지도가 표시돼요.</div>';return}
 const path=pts.map(x=>new naver.maps.LatLng(x.p.lat,x.p.lng));MAP=new naver.maps.Map(el,{center:path[0],zoom:14});MK=[];const b=new naver.maps.LatLngBounds();
@@ -141,14 +139,24 @@ function focusPin(i,fromCard){document.querySelectorAll('.pl').forEach((e,j)=>e.
 MK.forEach(m=>m.setIcon({content:pin(m.n+1,m.n==i),anchor:new naver.maps.Point(15,15)}));const m=MK.find(m=>m.n==i);if(!m)return;
 const p=PS[i];MAP.panTo(m.getPosition());IW.setContent(`<div style="padding:8px 12px;font-size:13px"><b>${esc(p.name)}</b><br>${esc(p.address||'주소 미등록')}</div>`);IW.open(MAP,m);
 if(fromCard)$('#map').scrollIntoView({behavior:'smooth',block:'center'})}
-function geo(i){const a=E.ps[i].address;if(!a)return alert('주소를 먼저 입력해 주세요.');if(hasN()&&!naver.maps.Service){E.ps[i].manual=true;drawEdit();return alert('주소 자동 검색을 쓸 수 없어서 직접 지정할게요.\n아래 지도를 장소 근처로 움직인 뒤, 정확한 위치를 한 번 탭하면 핀이 꽂혀요. 핀은 끌어서 옮길 수 있어요.')}if(!hasN()||!naver.maps.Service)return alert('지도 불러오기 실패: '+(window.NAUTH?'네이버가 인증을 거절했어요. (등록 주소·Client ID 확인)':!window.naver?'네이버 지도 스크립트가 로드되지 않았어요. (차단 앱·네트워크 확인)':'지도는 켜졌지만 주소 검색 모듈이 없어요. (Geocoding 확인)'));
+function geo2(i){const a=E.ps[i].address;if(!a)return alert('주소를 먼저 입력해 주세요.');if(hasN()&&!naver.maps.Service){E.ps[i].manual=true;drawEdit();return alert('주소 자동 검색을 쓸 수 없어서 직접 지정할게요.\n아래 지도를 장소 근처로 움직인 뒤, 정확한 위치를 한 번 탭하면 핀이 꽂혀요. 핀은 끌어서 옮길 수 있어요.')}if(!hasN()||!naver.maps.Service)return alert('지도 불러오기 실패: '+(window.NAUTH?'네이버가 인증을 거절했어요. (등록 주소·Client ID 확인)':!window.naver?'네이버 지도 스크립트가 로드되지 않았어요. (차단 앱·네트워크 확인)':'지도는 켜졌지만 주소 검색 모듈이 없어요. (Geocoding 확인)'));
 naver.maps.Service.geocode({query:a},(s,r)=>{const x=r&&r.v2&&r.v2.addresses&&r.v2.addresses[0];if(s!==naver.maps.Service.Status.OK||!x)return alert('주소를 찾지 못했어요. 도로명 주소로 다시 시도해 주세요.');E.ps[i].lat=x.y;E.ps[i].lng=x.x;drawEdit()})}
-function pv(){if(!hasN())return;E.ps.forEach((p,i)=>{const el=document.getElementById('pm'+i);if(!el||!((p.lat&&p.lng)||p.manual))return;
+function pv2(){if(!hasN())return;E.ps.forEach((p,i)=>{const el=document.getElementById('pm'+i);if(!el||!((p.lat&&p.lng)||p.manual))return;
 const has=p.lat&&p.lng,pos=has?new naver.maps.LatLng(p.lat,p.lng):new naver.maps.LatLng(37.5665,126.9780),m=new naver.maps.Map(el,{center:pos,zoom:has?16:12});let k=null;
 const set=c=>{E.ps[i].lat=c.y;E.ps[i].lng=c.x;['lat','lng'].forEach(f=>{const inp=document.querySelector(`[data-f="${i}-${f}"]`);if(inp)inp.value=E.ps[i][f]})};
 const mk=pp=>{k=new naver.maps.Marker({map:m,position:pp,draggable:true});naver.maps.Event.addListener(k,'dragend',e=>set(e.coord))};
 if(has)mk(pos);
 naver.maps.Event.addListener(m,'click',e=>{if(k)k.setPosition(e.coord);else mk(e.coord);set(e.coord)})})}
+
+let NVP=null;
+function loadNaver(){if(NVP)return NVP;NVP=new Promise((ok,no)=>{if(hasN()&&naver.maps.Service)return ok();
+window.__nv=()=>ok();window.navermap_authFailure=()=>{window.NAUTH=1};
+const t=document.createElement('script');t.src='https://oapi.map.naver.com/openapi/v3/maps.js?ncpKeyId=jcgcsgq32z&submodules=geocoder&callback=__nv';
+t.onerror=()=>{NVP=null;no(new Error('load'))};document.head.appendChild(t);setTimeout(()=>{NVP=null;no(new Error('timeout'))},12000)});return NVP}
+function drawMap(ps){const el=$('#map');if(!el)return;el.innerHTML='<div class="notice" style="margin:0">지도 불러오는 중…</div>';
+loadNaver().then(()=>drawMap2(ps)).catch(()=>{el.innerHTML='<div class="notice" style="margin:0">'+(window.NAUTH?'네이버가 인증을 거절했어요. (등록 주소·Client ID 확인)':'지도 스크립트를 불러오지 못했어요. 새로고침하거나 콘텐츠 차단기를 꺼 보세요.')+'</div>'})}
+function pv(){if(E.ps.some(p=>(p.lat&&p.lng)||p.manual))loadNaver().then(pv2).catch(()=>{})}
+function geo(i){loadNaver().then(()=>geo2(i)).catch(()=>alert('지도 스크립트를 불러오지 못했어요. 새로고침 후 다시 시도해 주세요.'))}
 
 function route(){const h=location.hash.slice(1),m=h.match(/^r-(.+)$/);
 document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.dataset.n==(m?'reels':h)));scrollTo(0,0);
