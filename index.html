@@ -146,7 +146,7 @@ async function delReel(){if(!confirm('이 릴스와 코스를 삭제할까요?')
 
 /* ---------- 장소 불러오기 도우미 ---------- */
 function parseCaption(cap){const out=[];
-(cap||'').split('\n').forEach(l=>{const m=l.match(/^\s*(?:📍|📌|\d{1,2}\s*[.)]|\d\uFE0F?\u20E3|[\u2460-\u2473\u24F5-\u24FE\u2776-\u2793]|[•·▪-])\s*(.+)$/u);if(!m)return;
+(cap||'').split('\n').forEach(l=>{const m=l.match(/^\s*(?:📍|📌|\d\uFE0F?\u20E3|[\u2460-\u2473\u24F5-\u24FE\u2776-\u2793]|[•·▪-])\s*(.+)$/u);if(!m)return;
 let n=m[1].replace(/https?:\/\/\S+/g,'').replace(/[#@]\S+/g,'').split(/\s[-–—:|]\s|[:|(\[]/)[0].replace(/[\u{1F000}-\u{1FFFF}\u{2600}-\u{27BF}\uFE0F]/gu,'').trim();
 if(n.length>=2&&n.length<=30&&!/문의|DM|디엠|예약|협찬|광고|팔로우|저장|좋아요|링크|공유|구독|댓글/.test(n)&&!out.includes(n))out.push(n)});return out}
 function fromCaption(){const out=parseCaption(E.r.caption);
