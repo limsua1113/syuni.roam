@@ -59,13 +59,19 @@ const naver=p=>p.naver_map_url||'https://map.naver.com/p/search/'+encodeURICompo
 const na=v=>v?esc(v):'<span class="na">미등록</span>';
 const card=r=>{const c=C(r);return`<a class="card" href="#r-${r.id}"><div class="ph">${img(r)}</div><div class="info"><b>${esc(title(r))}</b>${c.category?`<span class="tag">${esc(c.category)}</span>`:''}<span class="na">${esc(c.region||'')}</span></div></a>`};
 const pub=()=>sb.from('reels').select('*, courses(*)').eq('status','published').order('posted_at',{ascending:false});
-let cat='전체',q='';
+let cat='전체',q='',hr='';
 
 const HD={hero_small:'장소 수집가 수윤의 코스 노트',hero_title:'Where do you\nwanna go today?',hero_sub:'오늘은 어디로 떠나볼까?',hero_btn:'전체 콘텐츠 보기'};
 async function siteText(){const o={...HD};try{const{data}=await sb.from('site_settings').select('key,value');(data||[]).forEach(r=>{if(r.value!=null&&String(r.value).trim()!=='')o[r.key]=r.value})}catch(e){}return o}
 async function home(){const{data=[]}=await pub();const T=await siteText();
+const rc={};data.forEach(r=>{const g=(C(r).region||'').trim();if(g)rc[g]=(rc[g]||0)+1});
+const regs=Object.keys(rc).sort((x,y)=>rc[y]-rc[x]||x.localeCompare(y));if(!regs.includes(hr))hr=regs[0]||'';
+const rl=data.filter(r=>(C(r).region||'').trim()==hr);
 app.innerHTML=`<div class="hero"><small><b>${esc(T.hero_small)}</b></small><h1>${esc(T.hero_title).replace(/\n/g,'<br>')}</h1><p>${esc(T.hero_sub)}</p><a class="btn" href="#reels">${esc(T.hero_btn)}</a></div>
-<h2>최근 릴스</h2>${data.length?`<div class="cards">${data.slice(0,6).map(card).join('')}</div>`:'<p class="na">아직 공개된 코스가 없어요.</p>'}`}
+${regs.length?`<h2>지역별 코스</h2><div class="chips">${regs.map(g=>`<button class="chip ${g==hr?'on':''}" data-r="${esc(g)}">${esc(g)} ${rc[g]}</button>`).join('')}</div><div class="cards">${rl.slice(0,6).map(card).join('')}</div>${rl.length>6?`<p style="margin:12px 0 0"><a class="btn o" href="#reels" id="regall">${esc(hr)} 코스 전체 보기 →</a></p>`:''}`:''}
+<h2>최근 릴스</h2>${data.length?`<div class="cards">${data.slice(0,6).map(card).join('')}</div>`:'<p class="na">아직 공개된 코스가 없어요.</p>'}`;
+document.querySelectorAll('.chip[data-r]').forEach(b=>b.onclick=()=>{hr=b.dataset.r;home()});
+const ra=$('#regall');if(ra)ra.onclick=()=>{q=hr;cat='전체'}}
 
 async function reels(){const{data=[]}=await pub();
 const list=()=>data.filter(r=>(cat=='전체'||C(r).category==cat)&&(title(r)+(C(r).region||'')+(C(r).subregion||'')+(r.caption||'')).includes(q));
