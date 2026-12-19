@@ -81,7 +81,7 @@ app.innerHTML=`<a href="#reels" class="na">← 전체 릴스</a><h2 style="margi
 <div>${c.region?`<span class="tag">${esc(c.region)}${c.subregion?' · '+esc(c.subregion):''}</span>`:''}${c.category?`<span class="tag">${esc(c.category)}</span>`:''}</div>
 <div class="two" style="margin-top:14px"><div><div class="player"><blockquote class="instagram-media" data-instgrm-permalink="${esc(r.permalink)}" data-instgrm-version="14" style="width:100%;margin:0"></blockquote>
 <div style="font-size:12px;color:var(--mut);margin:8px 0">영상이 안 보이면 인스타그램에서 바로 열어 주세요.</div>${img(r)}<p><a class="btn y" target="_blank" rel="noopener" href="${esc(r.permalink)}">Watch on Instagram</a></p></div></div>
-<div><p>${c.intro?esc(c.intro):'<span class="na">코스 소개 미등록</span>'}</p><p style="font-size:13px">⏱ 예상 소요 시간 ${na(c.duration)} · 👀 추천 대상 ${na(c.recommended_for)}</p>
+<div><p>${c.intro?esc(c.intro):'<span class="na">코스 소개 미등록</span>'}</p><p style="font-size:13px">⏱ 예상 소요 시간 ${na(c.duration)}</p>
 <div id="map" style="height:300px;border-radius:24px;overflow:hidden;margin-top:12px;border:1px solid var(--ln)"></div></div></div>
 <h2>방문 순서</h2>${ps.length?ps.map((p,i)=>`<div class="pl" onclick="focusPin(${i},1)" style="cursor:pointer"><div class="num">${i+1}</div><div style="flex:1"><b>${esc(p.name)}</b>${p.photo_url?`<img src="${esc(p.photo_url)}" style="width:100%;border-radius:14px;margin-top:8px">`:''}<dl><dt>주소</dt><dd>${na(p.address)}</dd><dt>카테고리</dt><dd>${na(p.category)}</dd><dt>영업시간</dt><dd>${na(p.hours)}</dd></dl><p style="margin:10px 0 0"><a class="btn s" target="_blank" rel="noopener" href="${esc(naver(p))}">네이버 지도에서 보기</a></p></div></div>`).join(''):'<p class="na">장소 정보가 아직 등록되지 않았어요.</p>'}`;
 PS=ps;drawMap(ps);window.instgrm&&instgrm.Embeds.process()}
@@ -116,9 +116,9 @@ async function addReel(){const u=$('#nu').value.trim(),m=u.match(/instagram\.com
 const{error}=await sb.from('reels').insert({media_id:m[1],permalink:u.split('?')[0],caption:$('#nc').value||null,thumbnail_url:$('#nt').value||null,posted_at:new Date().toISOString(),status:'pending'});
 if(error)return alert(error.code=='23505'?'이미 등록된 릴스예요.':error.message);admin()}
 async function edit(id){const{data:r}=await loadReel(id);const c=C(r);
-E={r,c:{id:c.id,title:c.title||'',region:c.region||'',subregion:c.subregion||'',category:c.category||'',intro:c.intro||'',duration:c.duration||'',recommended_for:c.recommended_for||''},
+E={r,c:{id:c.id,title:c.title||'',region:c.region||'',subregion:c.subregion||'',category:c.category||'',intro:c.intro||'',duration:c.duration||''},
 ps:(c.course_places||[]).sort((a,b)=>a.position-b.position).map(x=>x.places)};drawEdit()}
-const CF=[['title','코스 제목'],['region','지역'],['subregion','세부 지역'],['duration','예상 소요 시간'],['recommended_for','추천 방문 대상']];
+const CF=[['title','코스 제목'],['region','지역'],['subregion','세부 지역'],['duration','예상 소요 시간']];
 const PF=[['name','장소명'],['address','주소'],['category','카테고리'],['hours','영업시간'],['naver_map_url','네이버 지도 URL'],['lat','위도'],['lng','경도']];
 function drawEdit(){app.innerHTML=`<a href="#admin" onclick="E=null;setTimeout(admin)" class="na">← 목록</a><h2 style="margin:8px 0">코스 편집 <span class="st">${esc(E.r.status)}</span></h2>
 <a class="na" target="_blank" href="${esc(E.r.permalink)}">원본 릴스 보기 ↗</a><div class="box">${CF.map(([k,l])=>`<label>${l}</label><input value="${esc(E.c[k])}" oninput="E.c.${k}=this.value">`).join('')}
