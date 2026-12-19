@@ -83,7 +83,7 @@ app.innerHTML=`<a href="#reels" class="na">← 전체 릴스</a><h2 style="margi
 <div style="font-size:12px;color:var(--mut);margin:8px 0">영상이 안 보이면 인스타그램에서 바로 열어 주세요.</div>${img(r)}<p><a class="btn y" target="_blank" rel="noopener" href="${esc(r.permalink)}">Watch on Instagram</a></p></div></div>
 <div><p>${c.intro?esc(c.intro):'<span class="na">코스 소개 미등록</span>'}</p><p style="font-size:13px">⏱ 예상 소요 시간 ${na(c.duration)} · 👀 추천 대상 ${na(c.recommended_for)}</p>
 <div id="map" style="height:300px;border-radius:24px;overflow:hidden;margin-top:12px;border:1px solid var(--ln)"></div></div></div>
-<h2>방문 순서</h2>${ps.length?ps.map((p,i)=>`<div class="pl" onclick="focusPin(${i},1)" style="cursor:pointer"><div class="num">${i+1}</div><div style="flex:1"><b>${esc(p.name)}</b>${p.photo_url?`<img src="${esc(p.photo_url)}" style="width:100%;border-radius:14px;margin-top:8px">`:''}<dl><dt>주소</dt><dd>${na(p.address)}</dd><dt>카테고리</dt><dd>${na(p.category)}</dd><dt>가격대</dt><dd>${na(p.price_range)}</dd><dt>영업시간</dt><dd>${na(p.hours)}</dd><dt>추천</dt><dd>${na(p.highlight)}</dd></dl><p style="margin:10px 0 0"><a class="btn s" target="_blank" rel="noopener" href="${esc(naver(p))}">네이버 지도에서 보기</a></p></div></div>`).join(''):'<p class="na">장소 정보가 아직 등록되지 않았어요.</p>'}`;
+<h2>방문 순서</h2>${ps.length?ps.map((p,i)=>`<div class="pl" onclick="focusPin(${i},1)" style="cursor:pointer"><div class="num">${i+1}</div><div style="flex:1"><b>${esc(p.name)}</b>${p.photo_url?`<img src="${esc(p.photo_url)}" style="width:100%;border-radius:14px;margin-top:8px">`:''}<dl><dt>주소</dt><dd>${na(p.address)}</dd><dt>카테고리</dt><dd>${na(p.category)}</dd><dt>영업시간</dt><dd>${na(p.hours)}</dd></dl><p style="margin:10px 0 0"><a class="btn s" target="_blank" rel="noopener" href="${esc(naver(p))}">네이버 지도에서 보기</a></p></div></div>`).join(''):'<p class="na">장소 정보가 아직 등록되지 않았어요.</p>'}`;
 PS=ps;drawMap(ps);window.instgrm&&instgrm.Embeds.process()}
 
 /* ---------- ADMIN ---------- */
@@ -119,7 +119,7 @@ async function edit(id){const{data:r}=await loadReel(id);const c=C(r);
 E={r,c:{id:c.id,title:c.title||'',region:c.region||'',subregion:c.subregion||'',category:c.category||'',intro:c.intro||'',duration:c.duration||'',recommended_for:c.recommended_for||''},
 ps:(c.course_places||[]).sort((a,b)=>a.position-b.position).map(x=>x.places)};drawEdit()}
 const CF=[['title','코스 제목'],['region','지역'],['subregion','세부 지역'],['duration','예상 소요 시간'],['recommended_for','추천 방문 대상']];
-const PF=[['name','장소명'],['address','주소'],['category','카테고리'],['price_range','가격대'],['hours','영업시간'],['highlight','추천 포인트'],['naver_map_url','네이버 지도 URL'],['lat','위도'],['lng','경도']];
+const PF=[['name','장소명'],['address','주소'],['category','카테고리'],['hours','영업시간'],['naver_map_url','네이버 지도 URL'],['lat','위도'],['lng','경도']];
 function drawEdit(){app.innerHTML=`<a href="#admin" onclick="E=null;setTimeout(admin)" class="na">← 목록</a><h2 style="margin:8px 0">코스 편집 <span class="st">${esc(E.r.status)}</span></h2>
 <a class="na" target="_blank" href="${esc(E.r.permalink)}">원본 릴스 보기 ↗</a><div class="box">${CF.map(([k,l])=>`<label>${l}</label><input value="${esc(E.c[k])}" oninput="E.c.${k}=this.value">`).join('')}
 <label>카테고리</label><select onchange="E.c.category=this.value"><option value="">선택</option>${CATS.map(x=>`<option ${E.c.category==x?'selected':''}>${x}</option>`).join('')}</select>
@@ -152,10 +152,10 @@ if(n.length>=2&&n.length<=30&&!/문의|DM|디엠|예약|협찬|광고|팔로우|
 function fromCaption(){const out=parseCaption(E.r.caption);
 if(!out.length)return alert('캡션에서 장소 후보를 찾지 못했어요.\n캡션에 "📍장소명" 또는 "1. 장소명" 형태로 적혀 있으면 인식해요.');
 const have=E.ps.map(p=>p.name),add=out.filter(n=>!have.includes(n));if(!add.length)return alert('후보가 이미 모두 추가돼 있어요.');
-if(!confirm('캡션에서 찾은 장소 후보예요. 추가할까요?\n(주소·가격대 등은 직접 입력해야 해요)\n\n'+add.map((n,i)=>(i+1)+'. '+n).join('\n')))return;
+if(!confirm('캡션에서 찾은 장소 후보예요. 추가할까요?\n(주소 등은 직접 입력해야 해요)\n\n'+add.map((n,i)=>(i+1)+'. '+n).join('\n')))return;
 add.forEach(n=>E.ps.push({name:n}));drawEdit()}
 async function openPicker(){const box=$('#picker');if(!box)return;box.innerHTML='<div class="notice">불러오는 중…</div>';
-const{data,error}=await sb.from('places').select('id,name,address,category,price_range,hours,highlight,naver_map_url,lat,lng,photo_url').order('name');
+const{data,error}=await sb.from('places').select('id,name,address,category,hours,naver_map_url,lat,lng,photo_url').order('name');
 if(error){box.innerHTML='';return alert('장소 목록을 불러오지 못했어요: '+error.message)}
 window.PICK=data||[];
 box.innerHTML='<div class="box"><label>등록된 장소 검색 <span class="na">(여기서 고친 내용은 이 장소를 쓰는 모든 코스에 반영돼요)</span></label><input id="pq" placeholder="장소명 또는 주소"><div id="pl"></div></div>';
