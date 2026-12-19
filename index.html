@@ -151,9 +151,10 @@ naver.maps.Event.addListener(m,'click',e=>{if(k)k.setPosition(e.coord);else mk(e
 const dbg=()=>' [진단] naver='+typeof window.naver+', maps='+(window.naver?typeof naver.maps:'-')+', Service='+(window.naver&&naver.maps?typeof naver.maps.Service:'-')+', 인증='+(window.NAUTH?'실패':'이상없음')+', 키='+Object.keys(window.naver||{}).join('/')+', 주소='+location.origin;
 let NVP=null;
 function loadNaver(){if(NVP)return NVP;NVP=new Promise((ok,no)=>{if(hasN()&&naver.maps.Service)return ok();
-window.__nv=()=>ok();window.navermap_authFailure=()=>{window.NAUTH=1};
+window.__nv=()=>{const t0=Date.now();(function chk(){if(hasN()){const t1=Date.now();(function chk2(){if(naver.maps.Service||Date.now()-t1>2500)return ok();setTimeout(chk2,150)})();return}
+if(window.NAUTH||Date.now()-t0>10000)return ok();setTimeout(chk,150)})()};window.navermap_authFailure=()=>{window.NAUTH=1};
 const t=document.createElement('script');t.src='https://oapi.map.naver.com/openapi/v3/maps.js?ncpKeyId=hoe8dy9n9l&submodules=geocoder&callback=__nv';
-t.onerror=()=>{NVP=null;no(new Error('load'))};document.head.appendChild(t);setTimeout(()=>{NVP=null;no(new Error('timeout'))},12000)});return NVP}
+t.onerror=()=>{NVP=null;no(new Error('load'))};document.head.appendChild(t);setTimeout(()=>{NVP=null;no(new Error('timeout'))},15000)});return NVP}
 function drawMap(ps){const el=$('#map');if(!el)return;el.innerHTML='<div class="notice" style="margin:0">지도 불러오는 중…</div>';
 loadNaver().then(()=>drawMap2(ps)).catch(()=>{el.innerHTML='<div class="notice" style="margin:0">'+(window.NAUTH?'네이버가 인증을 거절했어요. (등록 주소·Client ID 확인)':'지도 스크립트를 불러오지 못했어요. 새로고침하거나 콘텐츠 차단기를 꺼 보세요.')+dbg()+'</div>'})}
 function pv(){if(E.ps.some(p=>(p.lat&&p.lng)||p.manual))loadNaver().then(pv2).catch(()=>{})}
