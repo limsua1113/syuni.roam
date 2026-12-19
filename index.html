@@ -35,11 +35,11 @@ label{font-size:12px;color:var(--mut);display:block;margin:10px 0 3px}
 .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.two{display:grid;gap:12px}@media(min-width:760px){.two{grid-template-columns:1fr 1fr}}
 .player{border-radius:24px;background:#fff;border:1px solid var(--ln);padding:12px;text-align:center}.player img{width:100%;border-radius:16px}
 footer{text-align:center;color:var(--mut);font-size:12px;padding:24px}
-</style></head><body>
+.leaflet-container{font:inherit;background:#e8eef5}.leaflet-popup-content{font-size:13px}
+</style><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css"></head><body>
 <header><div class="nav"><a class="logo" href="#">syuni<i>.roam</i></a><nav><a href="#" data-n="">HOME</a><a href="#reels" data-n="reels">ALL REELS</a><a href="#admin" data-n="admin">ADMIN</a></nav></div></header>
 <main id="app">불러오는 중…</main><footer>© syuni.roam</footer>
-<script>window.navermap_authFailure=function(){window.NAUTH=1}</script>
-<script src="https://oapi.map.naver.com/openapi/v3/maps.js?ncpKeyId=hoe8dy9n9l&submodules=geocoder"></script>
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script async src="https://www.instagram.com/embed.js"></script>
 <script>
@@ -126,38 +126,37 @@ if(ids.length){const{error}=await sb.from('course_places').insert(ids.map((place
 const{error:e2}=await sb.from('reels').update({status}).eq('id',E.r.id);if(e2)throw e2;E.r.status=status;alert({draft:'임시 저장했어요',published:'공개했어요',hidden:'비공개로 바꿨어요'}[status]);drawEdit()}catch(e){alert('저장 실패: '+(e.message||e))}}
 async function delReel(){if(!confirm('이 릴스와 코스를 삭제할까요?'))return;await sb.from('reels').delete().eq('id',E.r.id);location.hash='#admin';E=null;admin()}
 
-/* ---------- MAP ---------- */
-let MAP,MK=[],IW,PS=[];
-const hasN=()=>window.naver&&naver.maps;
+/* ---------- MAP (Leaflet + OpenStreetMap) ---------- */
+let MAP,MK=[],PS=[];
+const hasL=()=>!!window.L;
+const TILE='https://tile.openstreetmap.org/{z}/{x}/{y}.png',ATTR='© OpenStreetMap';
 const pin=(n,on)=>`<div style="width:30px;height:30px;border-radius:50%;border:2px solid #292929;font-weight:800;display:grid;place-items:center;${on?'background:#292929;color:#fff;transform:scale(1.25)':'background:#F4F5B5;color:#292929'}">${n}</div>`;
-function drawMap2(ps){const el=$('#map');if(!el)return;el.innerHTML='';const pts=ps.map((p,i)=>({p,i})).filter(x=>x.p.lat&&x.p.lng);
-if(!hasN()){const show=()=>{el.innerHTML='<div class="notice" style="margin:0">지도를 불러오지 못했어요. '+(window.NAUTH?'네이버가 인증을 거절했어요.':'지도 스크립트가 로드되지 않았어요.')+dbg()+'</div>'};show();setTimeout(show,2500);return}
+const pinIcon=(n,on)=>L.divIcon({className:'',html:pin(n,on),iconSize:[30,30],iconAnchor:[15,15]});
+function drawMap(ps){const el=$('#map');if(!el)return;MAP=null;
+if(!hasL()){el.innerHTML='<div class="notice" style="margin:0">지도를 불러오지 못했어요. 새로고침해 주세요.</div>';return}
+const pts=ps.map((p,i)=>({p,i})).filter(x=>x.p.lat&&x.p.lng);
 if(!pts.length){el.innerHTML='<div class="notice" style="margin:0">장소 좌표가 등록되면 지도가 표시돼요.</div>';return}
-const path=pts.map(x=>new naver.maps.LatLng(x.p.lat,x.p.lng));MAP=new naver.maps.Map(el,{center:path[0],zoom:14});MK=[];const b=new naver.maps.LatLngBounds();
-pts.forEach((x,k)=>{b.extend(path[k]);const m=new naver.maps.Marker({map:MAP,position:path[k],icon:{content:pin(x.i+1,0),anchor:new naver.maps.Point(15,15)}});m.n=x.i;naver.maps.Event.addListener(m,'click',()=>focusPin(x.i));MK.push(m)});
-if(path.length>1){new naver.maps.Polyline({map:MAP,path,strokeColor:'#292929',strokeWeight:3,strokeStyle:'shortdash'});MAP.fitBounds(b,{top:50,right:50,bottom:50,left:50})}
-IW=new naver.maps.InfoWindow({content:''})}
+el.innerHTML='';MAP=L.map(el,{scrollWheelZoom:false});L.tileLayer(TILE,{maxZoom:19,attribution:ATTR}).addTo(MAP);
+const ll=pts.map(x=>[+x.p.lat,+x.p.lng]);MK=[];
+pts.forEach((x,k)=>{const m=L.marker(ll[k],{icon:pinIcon(x.i+1,0)}).addTo(MAP);m.n=x.i;m.on('click',()=>focusPin(x.i));MK.push(m)});
+if(ll.length>1){L.polyline(ll,{color:'#292929',weight:3,dashArray:'6 6'}).addTo(MAP);MAP.fitBounds(ll,{padding:[40,40]})}else MAP.setView(ll[0],16)}
 function focusPin(i,fromCard){document.querySelectorAll('.pl').forEach((e,j)=>e.style.borderColor=j==i?'#292929':'');if(!MAP)return;
-MK.forEach(m=>m.setIcon({content:pin(m.n+1,m.n==i),anchor:new naver.maps.Point(15,15)}));const m=MK.find(m=>m.n==i);if(!m)return;
-const p=PS[i];MAP.panTo(m.getPosition());IW.setContent(`<div style="padding:8px 12px;font-size:13px"><b>${esc(p.name)}</b><br>${esc(p.address||'주소 미등록')}</div>`);IW.open(MAP,m);
+MK.forEach(m=>m.setIcon(pinIcon(m.n+1,m.n==i)));const m=MK.find(m=>m.n==i);if(!m)return;const p=PS[i];
+MAP.panTo(m.getLatLng());m.bindPopup(`<b>${esc(p.name)}</b><br>${esc(p.address||'주소 미등록')}`).openPopup();
 if(fromCard)$('#map').scrollIntoView({behavior:'smooth',block:'center'})}
-function geo2(i){const a=E.ps[i].address;if(!a)return alert('주소를 먼저 입력해 주세요.');if(hasN()&&!naver.maps.Service){E.ps[i].manual=true;drawEdit();return alert('주소 자동 검색을 쓸 수 없어서 직접 지정할게요.\n아래 지도를 장소 근처로 움직인 뒤, 정확한 위치를 한 번 탭하면 핀이 꽂혀요. 핀은 끌어서 옮길 수 있어요.')}if(!hasN()||!naver.maps.Service)return alert('지도 불러오기 실패: '+(window.NAUTH?'네이버가 인증을 거절했어요. (등록 주소·Client ID 확인)':!window.naver?'네이버 지도 스크립트가 로드되지 않았어요. (차단 앱·네트워크 확인)':'지도는 켜졌지만 주소 검색 모듈이 없어요. (Geocoding 확인)')+dbg());
-naver.maps.Service.geocode({query:a},(s,r)=>{const x=r&&r.v2&&r.v2.addresses&&r.v2.addresses[0];if(s!==naver.maps.Service.Status.OK||!x)return alert('주소를 찾지 못했어요. 도로명 주소로 다시 시도해 주세요.');E.ps[i].lat=x.y;E.ps[i].lng=x.x;drawEdit()})}
-function pv2(){if(!hasN())return;E.ps.forEach((p,i)=>{const el=document.getElementById('pm'+i);if(!el||!((p.lat&&p.lng)||p.manual))return;
-const has=p.lat&&p.lng,pos=has?new naver.maps.LatLng(p.lat,p.lng):new naver.maps.LatLng(37.5665,126.9780),m=new naver.maps.Map(el,{center:pos,zoom:has?16:12});let k=null;
-const set=c=>{E.ps[i].lat=c.y;E.ps[i].lng=c.x;['lat','lng'].forEach(f=>{const inp=document.querySelector(`[data-f="${i}-${f}"]`);if(inp)inp.value=E.ps[i][f]})};
-const mk=pp=>{k=new naver.maps.Marker({map:m,position:pp,draggable:true});naver.maps.Event.addListener(k,'dragend',e=>set(e.coord))};
-if(has)mk(pos);
-naver.maps.Event.addListener(m,'click',e=>{if(k)k.setPosition(e.coord);else mk(e.coord);set(e.coord)})})}
 
-const dbg=()=>' [진단] naver='+typeof window.naver+', maps='+(window.naver?typeof naver.maps:'-')+', Service='+(window.naver&&naver.maps?typeof naver.maps.Service:'-')+', 인증='+(window.NAUTH?'실패':'이상없음')+', 키='+Object.keys(window.naver||{}).join('/')+', 주소='+location.origin;
-let NVP=null;
-function loadNaver(){if(NVP)return NVP;NVP=new Promise((ok,no)=>{const t0=Date.now();(function chk(){if(hasN()){const t1=Date.now();(function c2(){if(naver.maps.Service||Date.now()-t1>2500)return ok();setTimeout(c2,150)})();return}
-if(window.NAUTH||Date.now()-t0>10000){NVP=null;return no(new Error('load'))}setTimeout(chk,150)})()});return NVP}
-function drawMap(ps){const el=$('#map');if(!el)return;el.innerHTML='<div class="notice" style="margin:0">지도 불러오는 중…</div>';
-loadNaver().then(()=>drawMap2(ps)).catch(()=>{el.innerHTML='<div class="notice" style="margin:0">'+(window.NAUTH?'네이버가 인증을 거절했어요. (등록 주소·Client ID 확인)':'지도 스크립트를 불러오지 못했어요. 새로고침하거나 콘텐츠 차단기를 꺼 보세요.')+dbg()+'</div>'})}
-function pv(){if(E.ps.some(p=>(p.lat&&p.lng)||p.manual))loadNaver().then(pv2).catch(()=>{})}
-function geo(i){loadNaver().then(()=>geo2(i)).catch(()=>alert('지도 스크립트를 불러오지 못했어요. 새로고침 후 다시 시도해 주세요.'))}
+/* admin: address -> coordinates (OpenStreetMap Nominatim), fallback = tap map to drop a pin */
+async function geo(i){const a=(E.ps[i].address||'').trim();if(!a)return alert('주소를 먼저 입력해 주세요.');
+const m=a.match(/^(.+?(?:로|길)\s?\d+(?:-\d+)?)(?=\s|$)/),cands=[a];if(m&&m[1]!==a)cands.push(m[1]);
+for(const q of cands){try{const r=await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=kr&accept-language=ko&q='+encodeURIComponent(q));const d=await r.json();
+if(d&&d[0]){E.ps[i].lat=(+d[0].lat).toFixed(6);E.ps[i].lng=(+d[0].lon).toFixed(6);E.ps[i].manual=true;drawEdit();return}}catch(e){}}
+E.ps[i].manual=true;drawEdit();alert('주소로 위치를 찾지 못했어요.\n아래 지도를 장소 근처로 움직인 뒤, 정확한 위치를 한 번 탭하면 핀이 꽂혀요. 핀은 끌어서 옮길 수 있어요.')}
+function pv(){if(!hasL())return;E.ps.forEach((p,i)=>{const el=document.getElementById('pm'+i);if(!el||!((p.lat&&p.lng)||p.manual))return;
+const has=p.lat&&p.lng,m=L.map(el).setView(has?[+p.lat,+p.lng]:[37.5665,126.9780],has?16:12);L.tileLayer(TILE,{maxZoom:19,attribution:ATTR}).addTo(m);let k=null;
+const set=c=>{E.ps[i].lat=c.lat.toFixed(6);E.ps[i].lng=c.lng.toFixed(6);['lat','lng'].forEach(f=>{const inp=document.querySelector(`[data-f="${i}-${f}"]`);if(inp)inp.value=E.ps[i][f]})};
+const mk=ll=>{k=L.marker(ll,{draggable:true}).addTo(m);k.on('dragend',()=>set(k.getLatLng()))};
+if(has)mk([+p.lat,+p.lng]);
+m.on('click',e=>{if(k)k.setLatLng(e.latlng);else mk(e.latlng);set(e.latlng)})})}
 
 function route(){const h=location.hash.slice(1),m=h.match(/^r-(.+)$/);
 document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.dataset.n==(m?'reels':h)));scrollTo(0,0);
