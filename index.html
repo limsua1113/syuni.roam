@@ -87,7 +87,7 @@ app.innerHTML=`<a href="#reels" class="na">← 전체 릴스</a><h2 style="margi
 <div>${c.region?`<span class="tag">${esc(c.region)}${c.subregion?' · '+esc(c.subregion):''}</span>`:''}${c.category?`<span class="tag">${esc(c.category)}</span>`:''}</div>
 <div class="two" style="margin-top:14px"><div><div class="player"><blockquote class="instagram-media" data-instgrm-permalink="${esc(r.permalink)}" data-instgrm-version="14" style="width:100%;margin:0"></blockquote>
 <div style="font-size:12px;color:var(--mut);margin:8px 0">영상이 안 보이면 인스타그램에서 바로 열어 주세요.</div>${img(r)}<p><a class="btn y" target="_blank" rel="noopener" href="${esc(r.permalink)}">Watch on Instagram</a></p></div></div>
-<div><p>${c.intro?esc(c.intro):'<span class="na">코스 소개 미등록</span>'}</p><p style="font-size:13px">⏱ 예상 소요 시간 ${na(c.duration)}</p>
+<div><p style="font-size:13px">⏱ 예상 소요 시간 ${na(c.duration)}</p>
 <div id="map" style="height:300px;border-radius:24px;overflow:hidden;margin-top:12px;border:1px solid var(--ln)"></div></div></div>
 <h2>방문 순서</h2>${ps.length?ps.map((p,i)=>`<div class="pl" onclick="focusPin(${i},1)" style="cursor:pointer"><div class="num">${i+1}</div><div style="flex:1"><b>${esc(p.name)}</b>${p.photo_url?`<img src="${esc(p.photo_url)}" style="width:100%;border-radius:14px;margin-top:8px">`:''}<dl><dt>주소</dt><dd>${na(p.address)}</dd><dt>카테고리</dt><dd>${na(p.category)}</dd><dt>영업시간</dt><dd>${na(p.hours)}</dd></dl><p style="margin:10px 0 0"><a class="btn s" target="_blank" rel="noopener" href="${esc(naver(p))}">네이버 지도에서 보기</a></p></div></div>`).join(''):'<p class="na">장소 정보가 아직 등록되지 않았어요.</p>'}`;
 PS=ps;drawMap(ps);window.instgrm&&instgrm.Embeds.process()}
@@ -128,8 +128,7 @@ const CF=[['title','코스 제목'],['region','지역'],['subregion','세부 지
 const PF=[['name','장소명'],['address','주소'],['category','카테고리'],['hours','영업시간'],['naver_map_url','네이버 지도 URL'],['lat','위도'],['lng','경도']];
 function drawEdit(){app.innerHTML=`<a href="#admin" onclick="E=null;setTimeout(admin)" class="na">← 목록</a><h2 style="margin:8px 0">코스 편집 <span class="st">${esc(E.r.status)}</span></h2>
 <a class="na" target="_blank" href="${esc(E.r.permalink)}">원본 릴스 보기 ↗</a><div class="box">${CF.map(([k,l])=>`<label>${l}</label><input value="${esc(E.c[k])}" oninput="E.c.${k}=this.value">`).join('')}
-<label>카테고리</label><select onchange="E.c.category=this.value"><option value="">선택</option>${CATS.map(x=>`<option ${E.c.category==x?'selected':''}>${x}</option>`).join('')}</select>
-<label>코스 소개</label><textarea rows="3" oninput="E.c.intro=this.value">${esc(E.c.intro)}</textarea></div>
+<label>카테고리</label><select onchange="E.c.category=this.value"><option value="">선택</option>${CATS.map(x=>`<option ${E.c.category==x?'selected':''}>${x}</option>`).join('')}</select></div>
 <h2>장소 <button class="btn s" onclick="E.ps.push({});drawEdit()">+ 장소 추가</button></h2>
 <div class="row" style="margin:0 0 10px"><button class="btn o" onclick="fromCaption()">📝 캡션에서 후보 불러오기</button><button class="btn o" onclick="openPicker()">📚 등록된 장소 불러오기</button></div><div id="picker"></div>
 ${E.ps.map((p,i)=>`<div class="box"><b>${i+1}번째 장소</b>${PF.map(([k,l])=>`<label>${l}</label><input value="${esc(p[k])}" data-f="${i}-${k}" oninput="E.ps[${i}].${k}=this.value">`).join('')}
