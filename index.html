@@ -22,7 +22,7 @@ a{color:inherit;text-decoration:none}button{font:inherit;cursor:pointer}
 header{position:sticky;top:0;z-index:5;background:var(--iv);border-bottom:1px solid var(--ln);padding-top:env(safe-area-inset-top,0)}
 .nav{max-width:960px;margin:auto;padding:12px 16px;display:flex;justify-content:space-between;align-items:center}
 .logo{font-weight:800;font-size:19px}.logo i{font-style:normal;background:var(--y);padding:0 7px;border-radius:99px}
-nav a{padding:7px 12px;border-radius:99px;font-size:13px;color:var(--mut)}nav a.on{background:var(--y);color:var(--c);font-weight:700}
+nav{display:flex;gap:2px;white-space:nowrap;flex-shrink:0}nav a{padding:7px 10px;border-radius:99px;font-size:13px;color:var(--mut);white-space:nowrap}@media(max-width:420px){.nav{padding:12px 12px}.logo{font-size:17px}nav a{padding:6px 8px;font-size:12px}}nav a.on{background:var(--y);color:var(--c);font-weight:700}
 main{max-width:960px;margin:auto;padding:16px 16px 64px}
 .hero{border-radius:28px;background:var(--y);padding:30px 22px;background-image:radial-gradient(rgba(41,41,41,.13) 1.2px,transparent 1.4px);background-size:12px 12px}
 .hero h1{margin:6px 0 4px;font-size:clamp(28px,7vw,44px);line-height:1.1}.hero p{margin:0 0 18px}
@@ -54,9 +54,10 @@ footer{text-align:center;color:var(--mut);font-size:12px;padding:24px}
 .logo{font-size:22px}h2{font-size:21px}
 .leaflet-container{font:inherit;background:#e8eef5}.leaflet-popup-content{font-size:13px}
 </style><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css"></head><body>
-<header><div class="nav"><a class="logo" href="#">syuni<i>.roam</i></a><nav><a href="#" data-n="">HOME</a><a href="#reels" data-n="reels">ALL REELS</a><a href="#map" data-n="map">MAP</a><a href="#admin" data-n="admin">ADMIN</a></nav></div></header>
-<main id="app">불러오는 중…</main><footer>© syuni.roam</footer>
+<header><div class="nav"><a class="logo" href="#">syuni<i>.roam</i></a><nav><a href="#" data-n="">HOME</a><a href="#reels" data-n="reels">ALL REELS</a><a href="#map" data-n="map">MAP</a></nav></div></header>
+<main id="app">불러오는 중…</main><footer>© syuni.roam · <a href="#admin" style="color:inherit;opacity:.6">admin</a></footer>
 <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script async src="https://www.instagram.com/embed.js"></script>
 <script>
@@ -120,7 +121,7 @@ const L={pending:'등록 대기',draft:'임시 저장',published:'공개',hidden
 const items=data.filter(r=>filt=='all'||r.status==filt);const T=await siteText();
 app.innerHTML=`<h2>콘텐츠 관리 <button class="btn o" onclick="logout()">로그아웃</button></h2>
 <div class="chips">${[['all','전체'],...Object.entries(L)].map(([k,v])=>`<button class="chip ${k==filt?'on':''}" onclick="filt='${k}';admin()">${v}${k=='all'?'':' '+data.filter(r=>r.status==k).length}</button>`).join('')}</div>
-${items.map(r=>`<div class="item" onclick="edit('${r.id}')"><span>${esc(title(r))}</span><span class="st ${r.status=='published'?'p':''}">${L[r.status]}</span></div>`).join('')||'<p class="na">릴스가 없어요.</p>'}
+${items.map(r=>`<div class="item" onclick="edit('${r.id}')"><span>${esc(title(r))} <small class="na">👁 ${Number(C(r).view_count)||0}</small></span><span class="st ${r.status=='published'?'p':''}">${L[r.status]}</span></div>`).join('')||'<p class="na">릴스가 없어요.</p>'}
 <div class="row"><button class="btn s" onclick="syncIG(this)">📥 인스타에서 지금 가져오기</button></div>
 <h2>릴스 직접 추가 <span class="na" style="font-size:12px;font-weight:400">자동 등록 연결 전 테스트용</span></h2>
 <div class="box"><label>인스타 게시물 주소 (https://www.instagram.com/reel/…)</label><input id="nu"><label>썸네일 이미지 주소 (선택)</label><input id="nt"><label>캡션 (선택)</label><textarea id="nc" rows="2"></textarea><div class="row"><button class="btn y" onclick="addReel()">추가</button></div></div>
@@ -224,19 +225,24 @@ if(has)mk([+p.lat,+p.lng]);
 m.on('click',e=>{if(k)k.setLatLng(e.latlng);else mk(e.latlng);set(e.latlng)})})}
 
 const EMO={'데이트':'💗','혼놀':'🎧','여자놀이':'🎀'};
-const cpin=e=>L.divIcon({className:'',html:`<div style="width:36px;height:36px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:#F4F5B5;border:2px solid #292929;display:grid;place-items:center;box-shadow:0 3px 0 rgba(41,41,41,.25)"><span style="transform:rotate(45deg);font-size:17px">${e}</span></div>`,iconSize:[36,36],iconAnchor:[18,42],popupAnchor:[0,-40]});
+const tpin=(r,c)=>{const e=EMO[c.category]||'📍',t=r.thumbnail_url;return L.divIcon({className:'',iconSize:[60,72],iconAnchor:[30,70],popupAnchor:[0,-68],
+html:`<div style="position:relative;width:60px;height:72px"><div style="width:60px;height:60px;border-radius:18px;border:3px solid #292929;background:#F4F5B5;overflow:hidden;box-shadow:0 3px 0 rgba(41,41,41,.3);display:grid;place-items:center;font-size:22px">${t?`<img src="${esc(t)}" alt="" style="width:100%;height:100%;object-fit:cover;display:block" onerror="this.style.display='none'">`:e}</div><div style="position:absolute;left:21px;top:56px;width:0;height:0;border:9px solid transparent;border-top:12px solid #292929;border-bottom:0"></div><div style="position:absolute;right:-6px;top:-6px;width:22px;height:22px;border-radius:50%;background:#fff;border:2px solid #292929;display:grid;place-items:center;font-size:11px">${e}</div></div>`})};
+const clIcon=cl=>L.divIcon({className:'',iconSize:[44,44],iconAnchor:[22,22],html:`<div style="width:44px;height:44px;border-radius:50%;background:#F4F5B5;border:3px solid #292929;font-weight:800;display:grid;place-items:center;box-shadow:0 3px 0 rgba(41,41,41,.3)">${cl.getChildCount()}</div>`});
 let mcat='전체';
 async function mapPage(){track('view_map');
-app.innerHTML=`<h2>서울 장소 지도</h2><div class="chips">${['전체',...CATS].map(c=>`<button class="chip ${c==mcat?'on':''}" data-m="${c}">${EMO[c]||'📍'} ${c}</button>`).join('')}</div><div id="bigmap" style="height:min(70vh,560px);border-radius:24px;overflow:hidden;border:1px solid var(--ln)"></div><p class="na" id="mcnt" style="margin:8px 0 0"></p>`;
+app.innerHTML=`<h2>서울 코스 지도</h2><div class="chips">${['전체',...CATS].map(c=>`<button class="chip ${c==mcat?'on':''}" data-m="${c}">${EMO[c]||'📍'} ${c}</button>`).join('')}</div><div id="bigmap" style="height:min(70vh,560px);border-radius:24px;overflow:hidden;border:1px solid var(--ln)"></div><p class="na" id="mcnt" style="margin:8px 0 0"></p>`;
 const el=$('#bigmap');if(!hasL()){el.innerHTML='<div class="notice" style="margin:0">지도를 불러오지 못했어요. 새로고침해 주세요.</div>';return}
-const{data=[]}=await sb.from('reels').select('id, courses(*, course_places(position, places(*)))').eq('status','published');
-const map=L.map(el,{scrollWheelZoom:false}).setView([37.5665,126.978],11);L.tileLayer(TILE,{maxZoom:19,attribution:ATTR}).addTo(map);const grp=L.layerGroup().addTo(map);let first=true;
-const draw=()=>{grp.clearLayers();const byId={};
-data.forEach(r=>{const c=C(r);if(mcat!='전체'&&c.category!=mcat)return;(c.course_places||[]).forEach(x=>{const p=x.places;if(!p||!p.lat||!p.lng)return;(byId[p.id]=byId[p.id]||{p,items:[]}).items.push({rid:r.id,t:title(r),cat:c.category})})});
-const all=Object.values(byId),ll=[];
-all.forEach(({p,items})=>{const pt=[+p.lat,+p.lng];ll.push(pt);L.marker(pt,{icon:cpin(EMO[items[0].cat]||'📍')}).addTo(grp).bindPopup(`<b>${esc(p.name)}</b><br>${esc(p.address||'')}<br>${items.map(it=>`<a href="#r-${it.rid}" style="text-decoration:underline">▶ ${esc(it.t)}</a>`).join('<br>')}<br><a target="_blank" rel="noopener" href="${esc(naver(p))}" style="text-decoration:underline">네이버 지도</a>`)});
-$('#mcnt').textContent=all.length?`장소 ${all.length}곳`:'아직 지도에 표시할 장소가 없어요.';
-if(first&&ll.length){const inS=ll.filter(x=>x[0]>37.4&&x[0]<37.72&&x[1]>126.8&&x[1]<127.2);map.fitBounds(inS.length?inS:ll,{padding:[40,40],maxZoom:15})}first=false};
+const{data=[]}=await sb.from('reels').select('id, thumbnail_url, caption, courses(*, course_places(position, places(*)))').eq('status','published');
+const map=L.map(el,{scrollWheelZoom:false}).setView([37.5665,126.978],11);L.tileLayer(TILE,{maxZoom:19,attribution:ATTR}).addTo(map);
+const grp=L.markerClusterGroup?L.markerClusterGroup({iconCreateFunction:clIcon,showCoverageOnHover:false,maxClusterRadius:55}):L.layerGroup();grp.addTo(map);let first=true;
+const draw=()=>{grp.clearLayers();const ll=[];
+data.forEach(r=>{const c=C(r);if(mcat!='전체'&&c.category!=mcat)return;
+const pts=(c.course_places||[]).map(x=>x.places).filter(p=>p&&p.lat&&p.lng);if(!pts.length)return;
+const pt=[pts.reduce((a,p)=>a+ +p.lat,0)/pts.length,pts.reduce((a,p)=>a+ +p.lng,0)/pts.length];ll.push(pt);
+const m=L.marker(pt,{icon:tpin(r,c),title:title(r)}).addTo(grp);m.bindTooltip(esc(title(r)),{direction:'top',offset:[0,-66]});
+m.on('click',()=>{track('map_course_click',{course_title:title(r)});location.hash='#r-'+r.id})});
+$('#mcnt').textContent=ll.length?`코스 ${ll.length}개 · 썸네일을 누르면 코스로 이동해요`:'아직 지도에 표시할 코스가 없어요.';
+if(first&&ll.length){const inS=ll.filter(x=>x[0]>37.4&&x[0]<37.72&&x[1]>126.8&&x[1]<127.2);map.fitBounds(inS.length?inS:ll,{padding:[50,50],maxZoom:14})}first=false};
 document.querySelectorAll('.chip[data-m]').forEach(b=>b.onclick=()=>{mcat=b.dataset.m;document.querySelectorAll('.chip[data-m]').forEach(x=>x.classList.toggle('on',x==b));draw()});draw()}
 function route(){const h=location.hash.slice(1),m=h.match(/^r-(.+)$/);
 document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.dataset.n==(m?'reels':h)));scrollTo(0,0);
