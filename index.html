@@ -2,6 +2,17 @@
 <html lang="ko"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>syuni.roam</title>
+<meta name="description" content="장소 수집가 수윤의 코스 노트. 릴스 속 장소와 코스를 지도로 한눈에 확인해보세요.">
+<meta property="og:title" content="syuni.roam">
+<meta property="og:description" content="릴스 속 코스를 한 번에 확인해보세요!">
+<meta property="og:type" content="website">
+<!-- Google tag (GA4) -->
+<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-W27TWHCV"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+</script>
 <link rel="preload" href="/jejudoldam.woff2" as="font" type="font/woff2" crossorigin>
 <style>
 :root{--iv:#FAF9F5;--y:#F4F5B5;--b:#DCEEFF;--c:#292929;--ln:#ebe9e0;--mut:#6d6d68}
@@ -52,6 +63,7 @@ const sb=supabase.createClient('https://vxfsacrslczdlkrvvdzn.supabase.co','sb_pu
 const $=s=>document.querySelector(s),app=$('#app');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const C=r=>(Array.isArray(r.courses)?r.courses[0]:r.courses)||{};
+const track=(n,p)=>{try{gtag('event',n,p||{})}catch(e){}};
 const CATS=['데이트','혼놀','여자놀이'];
 const title=r=>C(r).title||(r.caption||'').split('\n')[0].slice(0,30)||'제목 준비 중';
 const img=r=>r.thumbnail_url?`<img src="${esc(r.thumbnail_url)}" loading="lazy" alt="">`:'';
@@ -70,7 +82,7 @@ const rl=data.filter(r=>(C(r).region||'').trim()==hr);
 app.innerHTML=`<div class="hero"><small><b>${esc(T.hero_small)}</b></small><h1>${esc(T.hero_title).replace(/\n/g,'<br>')}</h1><p>${esc(T.hero_sub)}</p><a class="btn" href="#reels">${esc(T.hero_btn)}</a></div>
 ${regs.length?`<h2>지역별 코스</h2><div class="chips">${regs.map(g=>`<button class="chip ${g==hr?'on':''}" data-r="${esc(g)}">${esc(g)} ${rc[g]}</button>`).join('')}</div><div class="cards">${rl.slice(0,6).map(card).join('')}</div>${rl.length>6?`<p style="margin:12px 0 0"><a class="btn o" href="#reels" id="regall">${esc(hr)} 코스 전체 보기 →</a></p>`:''}`:''}
 <h2>최근 릴스</h2>${data.length?`<div class="cards">${data.slice(0,6).map(card).join('')}</div>`:'<p class="na">아직 공개된 코스가 없어요.</p>'}`;
-document.querySelectorAll('.chip[data-r]').forEach(b=>b.onclick=()=>{hr=b.dataset.r;home()});
+document.querySelectorAll('.chip[data-r]').forEach(b=>b.onclick=()=>{hr=b.dataset.r;track('select_region',{region:hr});home()});
 const ra=$('#regall');if(ra)ra.onclick=()=>{q=hr;cat='전체'}}
 
 async function reels(){const{data=[]}=await pub();
@@ -90,7 +102,7 @@ app.innerHTML=`<a href="#reels" class="na">← 전체 릴스</a><h2 style="margi
 <div><p style="font-size:13px">⏱ 예상 소요 시간 ${na(c.duration)}</p>
 <div id="map" style="height:300px;border-radius:24px;overflow:hidden;margin-top:12px;border:1px solid var(--ln)"></div></div></div>
 <h2>방문 순서</h2>${ps.length?ps.map((p,i)=>`<div class="pl" onclick="focusPin(${i},1)" style="cursor:pointer"><div class="num">${i+1}</div><div style="flex:1"><b>${esc(p.name)}</b>${p.photo_url?`<img src="${esc(p.photo_url)}" style="width:100%;border-radius:14px;margin-top:8px">`:''}<dl><dt>주소</dt><dd>${na(p.address)}</dd><dt>카테고리</dt><dd>${na(p.category)}</dd><dt>영업시간</dt><dd>${na(p.hours)}</dd></dl><p style="margin:10px 0 0"><a class="btn s" target="_blank" rel="noopener" href="${esc(naver(p))}">네이버 지도에서 보기</a></p></div></div>`).join(''):'<p class="na">장소 정보가 아직 등록되지 않았어요.</p>'}`;
-PS=ps;drawMap(ps);window.instgrm&&instgrm.Embeds.process()}
+PS=ps;drawMap(ps);track('view_course',{course_title:title(r),region:c.region||'',category:c.category||''});window.instgrm&&instgrm.Embeds.process()}
 
 /* ---------- ADMIN ---------- */
 let E=null,filt='all';
@@ -204,5 +216,8 @@ m.on('click',e=>{if(k)k.setLatLng(e.latlng);else mk(e.latlng);set(e.latlng)})})}
 function route(){const h=location.hash.slice(1),m=h.match(/^r-(.+)$/);
 document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.dataset.n==(m?'reels':h)));scrollTo(0,0);
 if(m)course(m[1]);else if(h=='reels')reels();else if(h=='admin')admin();else home()}
+document.addEventListener('click',e=>{const a=e.target.closest('a');if(!a||!a.href)return;
+if(a.href.includes('naver'))track('naver_map_click',{link_url:a.href});
+else if(a.href.includes('instagram.com'))track('instagram_click',{link_url:a.href})});
 addEventListener('hashchange',route);route();
 </script></body></html>
