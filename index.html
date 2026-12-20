@@ -54,7 +54,7 @@ footer{text-align:center;color:var(--mut);font-size:12px;padding:24px}
 .logo{font-size:22px}h2{font-size:21px}
 .leaflet-container{font:inherit;background:#e8eef5}.leaflet-popup-content{font-size:13px}
 </style><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css"></head><body>
-<header><div class="nav"><a class="logo" href="#">syuni<i>.roam</i></a><nav><a href="#" data-n="">HOME</a><a href="#reels" data-n="reels">ALL REELS</a><a href="#admin" data-n="admin">ADMIN</a></nav></div></header>
+<header><div class="nav"><a class="logo" href="#">syuni<i>.roam</i></a><nav><a href="#" data-n="">HOME</a><a href="#reels" data-n="reels">ALL REELS</a><a href="#map" data-n="map">MAP</a><a href="#admin" data-n="admin">ADMIN</a></nav></div></header>
 <main id="app">불러오는 중…</main><footer>© syuni.roam</footer>
 <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
@@ -73,6 +73,7 @@ const na=v=>v?esc(v):'<span class="na">미등록</span>';
 const card=r=>{const c=C(r);return`<a class="card" href="#r-${r.id}"><div class="ph">${img(r)}</div><div class="info"><b>${esc(title(r))}</b>${c.category?`<span class="tag">${esc(c.category)}</span>`:''}<span class="na">${esc(c.region||'')}</span></div></a>`};
 const pub=()=>sb.from('reels').select('*, courses(*)').eq('status','published').order('posted_at',{ascending:false});
 let cat='전체',q='',hr='';
+const MINV=5; // '많이 본 코스'에 뜨기 위한 최소 조회수
 
 const HD={hero_small:'장소 수집가 수윤의 코스 노트',hero_title:'Where do you\nwanna go today?',hero_sub:'오늘은 어디로 떠나볼까?',hero_btn:'전체 콘텐츠 보기'};
 async function siteText(){const o={...HD};try{const{data}=await sb.from('site_settings').select('key,value');(data||[]).forEach(r=>{if(r.value!=null&&String(r.value).trim()!=='')o[r.key]=r.value})}catch(e){}return o}
@@ -80,7 +81,9 @@ async function home(){const{data=[]}=await pub();const T=await siteText();
 const rc={};data.forEach(r=>{const g=(C(r).region||'').trim();if(g)rc[g]=(rc[g]||0)+1});
 const regs=Object.keys(rc).sort((x,y)=>rc[y]-rc[x]||x.localeCompare(y));if(!regs.includes(hr))hr=regs[0]||'';
 const rl=data.filter(r=>(C(r).region||'').trim()==hr);
-app.innerHTML=`<div class="hero"><small><b>${esc(T.hero_small)}</b></small><h1>${esc(T.hero_title).replace(/\n/g,'<br>')}</h1><p>${esc(T.hero_sub)}</p><a class="btn" href="#reels">${esc(T.hero_btn)}</a></div>
+const best=data.filter(r=>Number(C(r).view_count)>=MINV).sort((x,y)=>Number(C(y).view_count)-Number(C(x).view_count)).slice(0,3);
+app.innerHTML=`<div class="hero"><small><b>${esc(T.hero_small)}</b></small><h1>${esc(T.hero_title).replace(/\n/g,'<br>')}</h1><p>${esc(T.hero_sub)}</p><a class="btn" href="#reels">${esc(T.hero_btn)}</a><a class="btn o" href="#map" style="margin-left:8px">🗺 지도로 보기</a></div>
+${best.length?`<h2>👀 많이 본 코스</h2><div class="cards">${best.map(card).join('')}</div>`:''}
 ${regs.length?`<h2>지역별 코스</h2><div class="chips">${regs.map(g=>`<button class="chip ${g==hr?'on':''}" data-r="${esc(g)}">${esc(g)} ${rc[g]}</button>`).join('')}</div><div class="cards">${rl.slice(0,6).map(card).join('')}</div>${rl.length>6?`<p style="margin:12px 0 0"><a class="btn o" href="#reels" id="regall">${esc(hr)} 코스 전체 보기 →</a></p>`:''}`:''}
 <h2>최근 릴스</h2>${data.length?`<div class="cards">${data.slice(0,6).map(card).join('')}</div>`:'<p class="na">아직 공개된 코스가 없어요.</p>'}`;
 document.querySelectorAll('.chip[data-r]').forEach(b=>b.onclick=()=>{hr=b.dataset.r;track('select_region',{region:hr});home()});
@@ -93,17 +96,18 @@ const draw=()=>{$('#g').innerHTML=list().map(r=>`<a href="#r-${r.id}">${img(r)}<
 $('#q').oninput=e=>{q=e.target.value.trim();draw()};
 document.querySelectorAll('.chip').forEach(b=>b.onclick=()=>{cat=b.dataset.c;reels()})}
 
+function countView(c){try{if(!c||!c.id)return;const k='cv-'+c.id,t=+localStorage.getItem(k)||0;if(Date.now()-t<432e5)return;localStorage.setItem(k,Date.now());sb.rpc('increment_course_view',{cid:String(c.id)}).then(()=>{},()=>{})}catch(e){}}
 const loadReel=id=>sb.from('reels').select('*, courses(*, course_places(position, places(*)))').eq('id',id).single();
 async function course(id){const{data:r,error}=await loadReel(id);if(error||!r){app.innerHTML='<p>코스를 찾을 수 없어요. <a href="#reels">← 전체 릴스</a></p>';return}
 const c=C(r),ps=(c.course_places||[]).sort((a,b)=>a.position-b.position).map(x=>x.places);
 app.innerHTML=`<a href="#reels" class="na">← 전체 릴스</a><h2 style="margin:8px 0 4px;font-size:22px">${esc(title(r))}</h2>
 <div>${c.region?`<span class="tag">${esc(c.region)}${c.subregion?' · '+esc(c.subregion):''}</span>`:''}${c.category?`<span class="tag">${esc(c.category)}</span>`:''}</div>
-<div class="two" style="margin-top:14px"><div><div class="player"><blockquote class="instagram-media" data-instgrm-permalink="${esc(r.permalink)}" data-instgrm-version="14" style="width:100%;margin:0"></blockquote>
-<div style="font-size:12px;color:var(--mut);margin:8px 0">영상이 안 보이면 인스타그램에서 바로 열어 주세요.</div>${img(r)}<p><a class="btn y" target="_blank" rel="noopener" href="${esc(r.permalink)}">Watch on Instagram</a></p></div></div>
+<div class="two" style="margin-top:14px"><div><div class="player">${c.video_url?`<video src="${esc(c.video_url)}" ${r.thumbnail_url?`poster="${esc(r.thumbnail_url)}"`:''} controls playsinline preload="metadata" style="width:100%;max-height:70vh;border-radius:16px;background:#000"></video><p style="margin:10px 0 0"><a class="btn o" target="_blank" rel="noopener" href="${esc(r.permalink)}">인스타에서 보기</a></p>`:`<blockquote class="instagram-media" data-instgrm-permalink="${esc(r.permalink)}" data-instgrm-version="14" style="width:100%;margin:0"></blockquote>
+<div style="font-size:12px;color:var(--mut);margin:8px 0">영상이 안 보이면 인스타그램에서 바로 열어 주세요.</div>${img(r)}<p><a class="btn y" target="_blank" rel="noopener" href="${esc(r.permalink)}">Watch on Instagram</a></p>`}</div></div>
 <div><p style="font-size:13px">⏱ 예상 소요 시간 ${na(c.duration)}</p>
 <div id="map" style="height:300px;border-radius:24px;overflow:hidden;margin-top:12px;border:1px solid var(--ln)"></div></div></div>
 <h2>방문 순서</h2>${ps.length?ps.map((p,i)=>`<div class="pl" onclick="focusPin(${i},1)" style="cursor:pointer"><div class="num">${i+1}</div><div style="flex:1"><b>${esc(p.name)}</b>${p.photo_url?`<img src="${esc(p.photo_url)}" style="width:100%;border-radius:14px;margin-top:8px">`:''}<dl><dt>주소</dt><dd>${na(p.address)}</dd><dt>카테고리</dt><dd>${na(p.category)}</dd><dt>영업시간</dt><dd>${na(p.hours)}</dd></dl><p style="margin:10px 0 0"><a class="btn s" target="_blank" rel="noopener" href="${esc(naver(p))}">네이버 지도에서 보기</a></p></div></div>`).join(''):'<p class="na">장소 정보가 아직 등록되지 않았어요.</p>'}`;
-PS=ps;drawMap(ps);track('view_course',{course_title:title(r),region:c.region||'',category:c.category||''});window.instgrm&&instgrm.Embeds.process()}
+PS=ps;drawMap(ps);countView(c);track('view_course',{course_title:title(r),region:c.region||'',category:c.category||''});window.instgrm&&instgrm.Embeds.process()}
 
 /* ---------- ADMIN ---------- */
 let E=null,filt='all';
@@ -135,13 +139,14 @@ async function addReel(){const u=$('#nu').value.trim(),m=u.match(/instagram\.com
 const{error}=await sb.from('reels').insert({media_id:m[1],permalink:u.split('?')[0],caption:$('#nc').value||null,thumbnail_url:$('#nt').value||null,posted_at:new Date().toISOString(),status:'pending'});
 if(error)return alert(error.code=='23505'?'이미 등록된 릴스예요.':error.message);admin()}
 async function edit(id){const{data:r}=await loadReel(id);const c=C(r);
-E={r,c:{id:c.id,title:c.title||'',region:c.region||'',subregion:c.subregion||'',category:c.category||'',intro:c.intro||'',duration:c.duration||''},
+E={r,c:{id:c.id,title:c.title||'',region:c.region||'',subregion:c.subregion||'',category:c.category||'',intro:c.intro||'',duration:c.duration||'',video_url:c.video_url||''},
 ps:(c.course_places||[]).sort((a,b)=>a.position-b.position).map(x=>x.places)};drawEdit()}
 const CF=[['title','코스 제목'],['region','지역'],['subregion','세부 지역'],['duration','예상 소요 시간']];
 const PF=[['name','장소명'],['address','주소'],['category','카테고리'],['hours','영업시간'],['naver_map_url','네이버 지도 URL'],['lat','위도'],['lng','경도']];
 function drawEdit(){app.innerHTML=`<a href="#admin" onclick="E=null;setTimeout(admin)" class="na">← 목록</a><h2 style="margin:8px 0">코스 편집 <span class="st">${esc(E.r.status)}</span></h2>
 <a class="na" target="_blank" href="${esc(E.r.permalink)}">원본 릴스 보기 ↗</a><div class="box">${CF.map(([k,l])=>`<label>${l}</label><input value="${esc(E.c[k])}" oninput="E.c.${k}=this.value">`).join('')}
-<label>카테고리</label><select onchange="E.c.category=this.value"><option value="">선택</option>${CATS.map(x=>`<option ${E.c.category==x?'selected':''}>${x}</option>`).join('')}</select></div>
+<label>카테고리</label><select onchange="E.c.category=this.value"><option value="">선택</option>${CATS.map(x=>`<option ${E.c.category==x?'selected':''}>${x}</option>`).join('')}</select>
+<label>코스 영상 (mp4 · 인스타 없이 바로 재생)</label>${E.c.video_url?`<video src="${esc(E.c.video_url)}" controls playsinline preload="metadata" style="width:100%;max-height:320px;border-radius:14px;background:#000;margin-bottom:6px"></video><div class="row"><button class="btn r" onclick="E.c.video_url='';E.vdirty=1;drawEdit()">영상 삭제</button></div>`:''}<input type="file" accept="video/*" onchange="upVideo(this.files[0])"><div class="na" id="vst"></div></div>
 <h2>장소 <button class="btn s" onclick="E.ps.push({});drawEdit()">+ 장소 추가</button></h2>
 <div class="row" style="margin:0 0 10px"><button class="btn o" onclick="fromCaption()">📝 캡션에서 후보 불러오기</button><button class="btn o" onclick="openPicker()">📚 등록된 장소 불러오기</button></div><div id="picker"></div>
 ${E.ps.map((p,i)=>`<div class="box"><b>${i+1}번째 장소</b>${PF.map(([k,l])=>`<label>${l}</label><input value="${esc(p[k])}" data-f="${i}-${k}" oninput="E.ps[${i}].${k}=this.value">`).join('')}
@@ -150,10 +155,14 @@ ${E.ps.map((p,i)=>`<div class="box"><b>${i+1}번째 장소</b>${PF.map(([k,l])=>
 <div class="row"><button class="btn o" onclick="mv(${i},-1)">↑</button><button class="btn o" onclick="mv(${i},1)">↓</button><button class="btn r" onclick="E.ps.splice(${i},1);drawEdit()">삭제</button></div></div>`).join('')}
 <div class="row" style="position:sticky;bottom:0;background:var(--iv);padding:12px 0"><button class="btn o" onclick="save('draft')">임시 저장</button><button class="btn y" onclick="save('published')">공개하기</button><button class="btn o" onclick="save('hidden')">비공개</button><button class="btn r" onclick="delReel()">릴스 삭제</button></div>`;pv()}
 function mv(i,d){const j=i+d;if(j<0||j>=E.ps.length)return;[E.ps[i],E.ps[j]]=[E.ps[j],E.ps[i]];drawEdit()}
+async function upVideo(f){if(!f)return;const st=$('#vst');if(f.size>50*1024*1024&&!confirm('파일이 50MB를 넘어요. Supabase 무료 플랜은 업로드가 막힐 수 있어요. 계속할까요?'))return;
+if(st)st.textContent='영상 올리는 중… 창을 닫지 말아 주세요';const path='v-'+Date.now()+'-'+Math.random().toString(36).slice(2,8)+'.'+(f.name.split('.').pop()||'mp4');
+const{error}=await sb.storage.from('place-photos').upload(path,f,{contentType:f.type||'video/mp4'});if(error){if(st)st.textContent='';return alert('영상 업로드 실패: '+error.message)}
+E.c.video_url=sb.storage.from('place-photos').getPublicUrl(path).data.publicUrl;E.vdirty=1;drawEdit()}
 async function upPhoto(i,f){if(!f)return;const path=Date.now()+'-'+Math.random().toString(36).slice(2,8)+'.'+(f.name.split('.').pop()||'jpg');
 const{error}=await sb.storage.from('place-photos').upload(path,f);if(error)return alert(error.message);E.ps[i].photo_url=sb.storage.from('place-photos').getPublicUrl(path).data.publicUrl;drawEdit()}
 async function save(status){try{const n=v=>(v===''||v==null||isNaN(Number(v)))?null:Number(v);
-let cid=E.c.id;const body={...E.c,reel_id:E.r.id,updated_at:new Date().toISOString()};delete body.id;
+let cid=E.c.id;const body={...E.c,reel_id:E.r.id,updated_at:new Date().toISOString()};delete body.id;if(!E.vdirty)delete body.video_url;
 if(cid){const{error}=await sb.from('courses').update(body).eq('id',cid);if(error)throw error}else{const{data,error}=await sb.from('courses').insert(body).select('id').single();if(error)throw error;cid=data.id;E.c.id=cid}
 const ids=[];for(const p of E.ps){const row={};PF.forEach(([k])=>row[k]=p[k]||null);row.lat=n(p.lat);row.lng=n(p.lng);row.photo_url=p.photo_url||null;if(!row.name)continue;
 if(p.id){const{error}=await sb.from('places').update(row).eq('id',p.id);if(error)throw error;ids.push(p.id)}else{const{data,error}=await sb.from('places').insert(row).select('id').single();if(error)throw error;p.id=data.id;ids.push(data.id)}}
@@ -214,9 +223,24 @@ const mk=ll=>{k=L.marker(ll,{draggable:true}).addTo(m);k.on('dragend',()=>set(k.
 if(has)mk([+p.lat,+p.lng]);
 m.on('click',e=>{if(k)k.setLatLng(e.latlng);else mk(e.latlng);set(e.latlng)})})}
 
+const EMO={'데이트':'💗','혼놀':'🎧','여자놀이':'🎀'};
+const cpin=e=>L.divIcon({className:'',html:`<div style="width:36px;height:36px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:#F4F5B5;border:2px solid #292929;display:grid;place-items:center;box-shadow:0 3px 0 rgba(41,41,41,.25)"><span style="transform:rotate(45deg);font-size:17px">${e}</span></div>`,iconSize:[36,36],iconAnchor:[18,42],popupAnchor:[0,-40]});
+let mcat='전체';
+async function mapPage(){track('view_map');
+app.innerHTML=`<h2>서울 장소 지도</h2><div class="chips">${['전체',...CATS].map(c=>`<button class="chip ${c==mcat?'on':''}" data-m="${c}">${EMO[c]||'📍'} ${c}</button>`).join('')}</div><div id="bigmap" style="height:min(70vh,560px);border-radius:24px;overflow:hidden;border:1px solid var(--ln)"></div><p class="na" id="mcnt" style="margin:8px 0 0"></p>`;
+const el=$('#bigmap');if(!hasL()){el.innerHTML='<div class="notice" style="margin:0">지도를 불러오지 못했어요. 새로고침해 주세요.</div>';return}
+const{data=[]}=await sb.from('reels').select('id, courses(*, course_places(position, places(*)))').eq('status','published');
+const map=L.map(el,{scrollWheelZoom:false}).setView([37.5665,126.978],11);L.tileLayer(TILE,{maxZoom:19,attribution:ATTR}).addTo(map);const grp=L.layerGroup().addTo(map);let first=true;
+const draw=()=>{grp.clearLayers();const byId={};
+data.forEach(r=>{const c=C(r);if(mcat!='전체'&&c.category!=mcat)return;(c.course_places||[]).forEach(x=>{const p=x.places;if(!p||!p.lat||!p.lng)return;(byId[p.id]=byId[p.id]||{p,items:[]}).items.push({rid:r.id,t:title(r),cat:c.category})})});
+const all=Object.values(byId),ll=[];
+all.forEach(({p,items})=>{const pt=[+p.lat,+p.lng];ll.push(pt);L.marker(pt,{icon:cpin(EMO[items[0].cat]||'📍')}).addTo(grp).bindPopup(`<b>${esc(p.name)}</b><br>${esc(p.address||'')}<br>${items.map(it=>`<a href="#r-${it.rid}" style="text-decoration:underline">▶ ${esc(it.t)}</a>`).join('<br>')}<br><a target="_blank" rel="noopener" href="${esc(naver(p))}" style="text-decoration:underline">네이버 지도</a>`)});
+$('#mcnt').textContent=all.length?`장소 ${all.length}곳`:'아직 지도에 표시할 장소가 없어요.';
+if(first&&ll.length){const inS=ll.filter(x=>x[0]>37.4&&x[0]<37.72&&x[1]>126.8&&x[1]<127.2);map.fitBounds(inS.length?inS:ll,{padding:[40,40],maxZoom:15})}first=false};
+document.querySelectorAll('.chip[data-m]').forEach(b=>b.onclick=()=>{mcat=b.dataset.m;document.querySelectorAll('.chip[data-m]').forEach(x=>x.classList.toggle('on',x==b));draw()});draw()}
 function route(){const h=location.hash.slice(1),m=h.match(/^r-(.+)$/);
 document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.dataset.n==(m?'reels':h)));scrollTo(0,0);
-if(m)course(m[1]);else if(h=='reels')reels();else if(h=='admin')admin();else home()}
+if(m)course(m[1]);else if(h=='reels')reels();else if(h=='map')mapPage();else if(h=='admin')admin();else home()}
 document.addEventListener('click',e=>{const a=e.target.closest('a');if(!a||!a.href)return;
 if(a.href.includes('naver'))track('naver_map_click',{link_url:a.href});
 else if(a.href.includes('instagram.com'))track('instagram_click',{link_url:a.href})});
