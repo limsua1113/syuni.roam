@@ -52,12 +52,6 @@ footer{text-align:center;color:var(--mut);font-size:12px;padding:24px}
 @font-face{font-family:"ChosunGulim";src:url(/chosun-gulim.woff2) format("woff2");font-weight:400;font-style:normal;font-display:swap}
 .logo,.hero h1,h2,.card .info b,.pl b,.grid span{font-family:"Jejudoldam","ChosunGulim","Pretendard",system-ui,sans-serif;font-weight:400}
 .logo{font-size:22px}h2{font-size:21px}
-/* 제주돌담체 두께 줄이기: 글자 윤곽을 배경색 선으로 살짝 깎아요. 숫자를 키우면 더 얇아져요 */
-:root{--thin:.6px}
-.logo,h2{-webkit-text-stroke:var(--thin) var(--iv)}
-.logo i{-webkit-text-stroke-color:var(--y)}
-.hero h1{-webkit-text-stroke:var(--thin) var(--y)}
-.card .info b,.pl b{-webkit-text-stroke:var(--thin) #fff}
 .leaflet-container{font:inherit;background:#e8eef5}.leaflet-popup-content{font-size:13px}
 </style><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css"></head><body>
 <header><div class="nav"><a class="logo" href="#">syuni<i>.roam</i></a><nav><a href="#" data-n="">HOME</a><a href="#reels" data-n="reels">ALL REELS</a><a href="#map" data-n="map">MAP</a></nav></div></header>
