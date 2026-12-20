@@ -230,7 +230,7 @@ html:`<div style="position:relative;width:60px;height:72px"><div style="width:60
 const clIcon=cl=>L.divIcon({className:'',iconSize:[44,44],iconAnchor:[22,22],html:`<div style="width:44px;height:44px;border-radius:50%;background:#F4F5B5;border:3px solid #292929;font-weight:800;display:grid;place-items:center;box-shadow:0 3px 0 rgba(41,41,41,.3)">${cl.getChildCount()}</div>`});
 let mcat='전체';
 async function mapPage(){track('view_map');
-app.innerHTML=`<h2>서울 코스 지도</h2><div class="chips">${['전체',...CATS].map(c=>`<button class="chip ${c==mcat?'on':''}" data-m="${c}">${EMO[c]||'📍'} ${c}</button>`).join('')}</div><div id="bigmap" style="height:min(70vh,560px);border-radius:24px;overflow:hidden;border:1px solid var(--ln)"></div><p class="na" id="mcnt" style="margin:8px 0 0"></p>`;
+app.innerHTML=`<h2>코스 지도</h2><div class="chips">${['전체',...CATS].map(c=>`<button class="chip ${c==mcat?'on':''}" data-m="${c}">${EMO[c]||'📍'} ${c}</button>`).join('')}</div><div id="bigmap" style="height:min(70vh,560px);border-radius:24px;overflow:hidden;border:1px solid var(--ln)"></div><p class="na" id="mcnt" style="margin:8px 0 0"></p>`;
 const el=$('#bigmap');if(!hasL()){el.innerHTML='<div class="notice" style="margin:0">지도를 불러오지 못했어요. 새로고침해 주세요.</div>';return}
 const{data=[]}=await sb.from('reels').select('id, thumbnail_url, caption, courses(*, course_places(position, places(*)))').eq('status','published');
 const map=L.map(el,{scrollWheelZoom:false}).setView([37.5665,126.978],11);L.tileLayer(TILE,{maxZoom:19,attribution:ATTR}).addTo(map);
